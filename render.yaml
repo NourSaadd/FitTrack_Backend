@@ -1,0 +1,19 @@
+# Render deployment configuration for backend
+# Note: You can use this file OR configure manually in Render dashboard
+services:
+  - type: web
+    name: workout-buddy-backend
+    env: node
+    plan: free
+    buildCommand: cd backend && npm install
+    startCommand: cd backend && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      # IMPORTANT: Set these in Render dashboard after deployment:
+      # - MONGODB_URI: mongodb+srv://adminUser:Admin1234!@cluster0.dq6cqzr.mongodb.net/?appName=Cluster0
+      # - JWT_SECRET: (generate with: openssl rand -base64 32)
+      # - FRONTEND_URL: (set after Vercel deployment)
+
