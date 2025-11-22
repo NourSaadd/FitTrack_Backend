@@ -1,0 +1,212 @@
+// Workout controller - handles CRUD operations for workouts
+const Workout = require('../models/Workout');
+const Exercise = require('../models/Exercise');
+
+// @desc    Get all workouts
+// @route   GET /api/workouts
+// @access  Public
+const getWorkouts = async (req, res) => {
+  try {
+    const workouts = await Workout.find()
+      .populate('exercises', 'name category difficulty description targetMuscles equipment')
+      .populate('createdBy', 'name email')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: workouts.length,
+      data: workouts,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error fetching workouts',
+    });
+  }
+};
+
+// @desc    Get single workout
+// @route   GET /api/workouts/:id
+// @access  Public
+const getWorkout = async (req, res) => {
+  try {
+    const workout = await Workout.findById(req.params.id)
+      .populate('exercises')
+      .populate('createdBy', 'name email');
+
+    if (!workout) {
+      return res.status(404).json({
+        success: false,
+        message: 'Workout not found',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: workout,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error fetching workout',
+    });
+  }
+};
+
+// @desc    Create new workout
+// @route   POST /api/workouts
+// @access  Private
+// Can be called from LogWorkout page or workout creation form
+const createWorkout = async (req, res) => {
+  try {
+    const { name, category, difficulty, description, duration, caloriesBurned, exercises } = req.body;
+
+    // Validate required fields
+    if (!name || !duration) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide name and duration',
+      });
+    }
+
+    // Set defaults for category and difficulty if not provided (for logged workouts)
+    const workoutCategory = category || 'strength';
+    const workoutDifficulty = difficulty || 'intermediate';
+
+    // Validate exercises exist if provided
+    if (exercises && exercises.length > 0) {
+      const exerciseDocs = await Exercise.find({ _id: { $in: exercises } });
+      if (exerciseDocs.length !== exercises.length) {
+        return res.status(400).json({
+          success: false,
+          message: 'One or more exercises not found',
+        });
+      }
+    }
+
+    const workout = await Workout.create({
+      name,
+      category: workoutCategory,
+      difficulty: workoutDifficulty,
+      description: description || '',
+      duration,
+      caloriesBurned: caloriesBurned || 0,
+      exercises: exercises || [],
+      createdBy: req.user.id,
+    });
+
+    const populatedWorkout = await Workout.findById(workout._id)
+      .populate('exercises', 'name category difficulty description targetMuscles equipment')
+      .populate('createdBy', 'name email');
+
+    res.status(201).json({
+      success: true,
+      message: 'Workout created successfully',
+      data: populatedWorkout,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error creating workout',
+    });
+  }
+};
+
+// @desc    Update workout
+// @route   PUT /api/workouts/:id
+// @access  Private (owner only)
+const updateWorkout = async (req, res) => {
+  try {
+    let workout = await Workout.findById(req.params.id);
+
+    if (!workout) {
+      return res.status(404).json({
+        success: false,
+        message: 'Workout not found',
+      });
+    }
+
+    // Check if user is the owner
+    if (workout.createdBy.toString() !== req.user.id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to update this workout',
+      });
+    }
+
+    // Validate exercises if provided
+    if (req.body.exercises && req.body.exercises.length > 0) {
+      const exerciseDocs = await Exercise.find({ _id: { $in: req.body.exercises } });
+      if (exerciseDocs.length !== req.body.exercises.length) {
+        return res.status(400).json({
+          success: false,
+          message: 'One or more exercises not found',
+        });
+      }
+    }
+
+    workout = await Workout.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
+    })
+      .populate('exercises')
+      .populate('createdBy', 'name email');
+
+    res.status(200).json({
+      success: true,
+      message: 'Workout updated successfully',
+      data: workout,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error updating workout',
+    });
+  }
+};
+
+// @desc    Delete workout
+// @route   DELETE /api/workouts/:id
+// @access  Private (owner only)
+const deleteWorkout = async (req, res) => {
+  try {
+    const workout = await Workout.findById(req.params.id);
+
+    if (!workout) {
+      return res.status(404).json({
+        success: false,
+        message: 'Workout not found',
+      });
+    }
+
+    // Check if user is the owner
+    if (workout.createdBy.toString() !== req.user.id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to delete this workout',
+      });
+    }
+
+    await workout.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      message: 'Workout deleted successfully',
+      data: {},
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error deleting workout',
+    });
+  }
+};
+
+module.exports = {
+  getWorkouts,
+  getWorkout,
+  createWorkout,
+  updateWorkout,
+  deleteWorkout,
+};
+
