@@ -12,6 +12,7 @@ import ExerciseLibrary from "./pages/ExerciseLibrary";
 import WorkoutDetails from "./pages/WorkoutDetails";
 import ExerciseDetails from "./pages/ExerciseDetails";
 import UserProgress from "./pages/UserProgress";
+import Profile from "./pages/Profile";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
@@ -33,6 +34,7 @@ const App = () => (<QueryClientProvider client={queryClient}>
                 <Route path="/exercise/:id" element={<ExerciseDetails />}/> 
                 <Route path="/workout/:id" element={<WorkoutDetails />}/>
                 <Route path="/progress" element={<UserProgress />}/>
+                <Route path="/profile" element={<Profile />}/>
                 <Route path="/login" element={<Login />}/>
                 <Route path="/register" element={<Register />}/>
                 <Route path="*" element={<NotFound />}/>

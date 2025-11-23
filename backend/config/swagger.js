@@ -5,9 +5,9 @@ const options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Workout Buddy API',
+      title: 'FitTrack API',
       version: '1.0.0',
-      description: 'API documentation for the Workout Buddy fitness application',
+      description: 'API documentation for the FitTrack fitness application',
       contact: {
         name: 'API Support',
       },

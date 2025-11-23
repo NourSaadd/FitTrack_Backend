@@ -2,12 +2,16 @@
 const Workout = require('../models/Workout');
 const Exercise = require('../models/Exercise');
 
-// @desc    Get all workouts
+// @desc    Get all workouts (user's own workouts if authenticated, empty if not)
 // @route   GET /api/workouts
-// @access  Public
+// @access  Public (but filters by user if authenticated)
 const getWorkouts = async (req, res) => {
   try {
-    const workouts = await Workout.find()
+    // If user is authenticated, only return their workouts
+    // If not authenticated, return empty array
+    const query = req.user ? { createdBy: req.user.id } : { _id: { $exists: false } }; // Return nothing if not authenticated
+    
+    const workouts = await Workout.find(query)
       .populate('exercises', 'name category difficulty description targetMuscles equipment')
       .populate('createdBy', 'name email')
       .sort({ createdAt: -1 });

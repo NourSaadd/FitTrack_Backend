@@ -54,5 +54,42 @@ const auth = async (req, res, next) => {
   }
 };
 
+// Optional auth middleware - sets req.user if token is valid, but doesn't fail if no token
+const optionalAuth = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      // No token provided, continue without setting req.user
+      return next();
+    }
+
+    // Extract token
+    const token = authHeader.substring(7);
+
+    try {
+      // Verify token
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+      // Get user from token
+      const user = await User.findById(decoded.id).select('-password');
+
+      if (user) {
+        // Set user in request object if valid
+        req.user = user;
+      }
+    } catch (error) {
+      // Invalid token, but continue without setting req.user
+      // Don't throw error for optional auth
+    }
+
+    next();
+  } catch (error) {
+    // Continue even if there's an error
+    next();
+  }
+};
+
 module.exports = auth;
+module.exports.optional = optionalAuth;
 

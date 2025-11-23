@@ -311,8 +311,9 @@ export default function ExerciseDetails() {
               </Button>
               <Button 
                 onClick={() => setDeleteDialogOpen(true)} 
-                variant="destructive" 
+                variant="outline" 
                 size="sm"
+                className="border-orange-500 text-orange-600 hover:bg-orange-50 hover:text-orange-700 dark:border-orange-400 dark:text-orange-400 dark:hover:bg-orange-950/30"
               >
                 <Trash2 className="mr-2 h-4 w-4"/>
                 Delete
@@ -660,7 +661,12 @@ export default function ExerciseDetails() {
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={isSubmitting}>
+            <Button 
+              variant="outline" 
+              onClick={handleDelete} 
+              disabled={isSubmitting}
+              className="border-orange-500 text-orange-600 hover:bg-orange-50 hover:text-orange-700 dark:border-orange-400 dark:text-orange-400 dark:hover:bg-orange-950/30"
+            >
               {isSubmitting ? 'Deleting...' : 'Delete'}
             </Button>
           </DialogFooter>

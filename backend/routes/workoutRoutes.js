@@ -34,7 +34,8 @@ const auth = require('../middleware/auth');
  *                   items:
  *                     $ref: '#/components/schemas/Workout'
  */
-router.get('/', getWorkouts);
+// Use optional auth - sets req.user if token is present, but doesn't require it
+router.get('/', auth.optional, getWorkouts);
 
 /**
  * @swagger

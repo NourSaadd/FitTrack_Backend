@@ -1,16 +1,19 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter } from 'lucide-react';
+import { Search, Filter, LogIn } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { WorkoutCard } from '@/components/WorkoutCard';
 import { workoutAPI } from '@/services/api';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
 
 export default function WorkoutDashboard() {
   const location = useLocation();           
-  const navigate = useNavigate();           
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -125,7 +128,23 @@ export default function WorkoutDashboard() {
         </div>
 
         {/* Workout Grid */}
-        {loading ? (
+        {!isAuthenticated ? (
+          <Card className="text-center py-12">
+            <CardContent className="pt-6">
+              <LogIn className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
+              <CardTitle className="text-2xl mb-2">Log in to see your workouts!</CardTitle>
+              <CardDescription className="mb-6">
+                Create and manage your custom workouts by logging in to your account.
+              </CardDescription>
+              <Link to="/login">
+                <Button size="lg">
+                  <LogIn className="mr-2 h-4 w-4" />
+                  Log In
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        ) : loading ? (
           <div className="text-center py-12">
             <p className="text-lg text-muted-foreground">Loading workouts...</p>
           </div>
@@ -136,11 +155,17 @@ export default function WorkoutDashboard() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-12">
-            <p className="text-lg text-muted-foreground">
-              No workouts found matching your criteria. Try adjusting your filters.
-            </p>
-          </div>
+          <Card className="text-center py-12">
+            <CardContent className="pt-6">
+              <CardTitle className="text-2xl mb-2">No workouts yet</CardTitle>
+              <CardDescription className="mb-6">
+                Start creating your workouts by logging a new workout session.
+              </CardDescription>
+              <Link to="/log-workout">
+                <Button size="lg">Log New Workout</Button>
+              </Link>
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>

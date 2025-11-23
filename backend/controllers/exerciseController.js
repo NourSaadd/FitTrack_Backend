@@ -1,12 +1,16 @@
 // Exercise controller - handles CRUD operations for exercises
 const Exercise = require('../models/Exercise');
 
-// @desc    Get all exercises
+// @desc    Get all exercises (user's own exercises if authenticated, empty if not)
 // @route   GET /api/exercises
-// @access  Public
+// @access  Public (but filters by user if authenticated)
 const getExercises = async (req, res) => {
   try {
-    const exercises = await Exercise.find().sort({ createdAt: -1 });
+    // If user is authenticated, only return their exercises
+    // If not authenticated, return empty array
+    const query = req.user ? { createdBy: req.user.id } : { _id: { $exists: false } }; // Return nothing if not authenticated
+    
+    const exercises = await Exercise.find(query).sort({ createdAt: -1 });
     res.status(200).json({
       success: true,
       count: exercises.length,

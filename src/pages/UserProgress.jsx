@@ -4,13 +4,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Calendar, Clock, Flame, TrendingUp, Award, Play, CheckCircle2 } from 'lucide-react';
+import { Calendar, Clock, Flame, TrendingUp, Award, Play, CheckCircle2, Settings } from 'lucide-react';
 import { progressAPI } from '@/services/api';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
 import { toast as sonnerToast } from 'sonner';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 export default function UserProgress() {
   const { toast } = useToast();
@@ -155,7 +155,14 @@ export default function UserProgress() {
                   </AvatarFallback>
                 </Avatar>
                 <div>
-                  <h2 className="text-2xl font-bold">{user?.name || 'User'}</h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-2xl font-bold">{user?.name || 'User'}</h2>
+                    <Link to="/profile">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit Profile">
+                        <Settings className="h-4 w-4" />
+                      </Button>
+                    </Link>
+                  </div>
                   <p className="text-muted-foreground">{user?.email || ''}</p>
                   {user?.joinDate && (
                     <p className="text-sm text-muted-foreground mt-1">

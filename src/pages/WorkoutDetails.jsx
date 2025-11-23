@@ -94,6 +94,49 @@ export default function WorkoutDetails() {
             fetchExercises();
         }
     }, [editDialogOpen]);
+
+    // Calculate duration and calories based on selected exercises
+    useEffect(() => {
+        if (!editDialogOpen || availableExercises.length === 0) return;
+
+        if (editFormData.exercises && editFormData.exercises.length > 0) {
+            const selectedExerciseData = editFormData.exercises
+                .map(exId => availableExercises.find(ex => (ex._id || ex.id) === exId))
+                .filter(Boolean);
+
+            const calculatedDuration = selectedExerciseData.reduce((sum, ex) => {
+                return sum + (ex.duration || 10); // Default 10 minutes if no duration
+            }, 0);
+
+            const calculatedCalories = selectedExerciseData.reduce((sum, ex) => {
+                return sum + (ex.caloriesBurned || 50); // Default 50 calories if none
+            }, 0);
+
+            // Only update if values actually changed to prevent infinite loops
+            setEditFormData(prev => {
+                if (prev.duration === calculatedDuration && prev.caloriesBurned === calculatedCalories) {
+                    return prev;
+                }
+                return {
+                    ...prev,
+                    duration: calculatedDuration,
+                    caloriesBurned: calculatedCalories,
+                };
+            });
+        } else {
+            // If no exercises selected, reset to 0
+            setEditFormData(prev => {
+                if (prev.duration === 0 && prev.caloriesBurned === 0) {
+                    return prev;
+                }
+                return {
+                    ...prev,
+                    duration: 0,
+                    caloriesBurned: 0,
+                };
+            });
+        }
+    }, [editFormData.exercises, availableExercises, editDialogOpen]);
     const handleStartWorkout = () => {
         if (!workout)
             return;
@@ -125,9 +168,15 @@ export default function WorkoutDetails() {
             return;
         }
 
+        // Ensure description has a default value if empty
+        const submitData = {
+            ...editFormData,
+            description: editFormData.description.trim() || 'Custom workout',
+        };
+
         try {
             setIsSubmitting(true);
-            const response = await workoutAPI.update(id, editFormData);
+            const response = await workoutAPI.update(id, submitData);
             if (response.success) {
                 setWorkout(response.data);
                 setEditDialogOpen(false);
@@ -314,8 +363,9 @@ export default function WorkoutDetails() {
                 </Button>
                 <Button 
                   onClick={() => setDeleteDialogOpen(true)} 
-                  variant="destructive" 
+                  variant="outline" 
                   size="lg" 
+                  className="border-orange-500 text-orange-600 hover:bg-orange-50 hover:text-orange-700 dark:border-orange-400 dark:text-orange-400 dark:hover:bg-orange-950/30"
                   aria-label="Delete workout"
                 >
                   <Trash2 className="mr-2 h-5 w-5"/>
@@ -406,9 +456,12 @@ export default function WorkoutDetails() {
                 id="edit-description"
                 value={editFormData.description}
                 onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })}
-                placeholder="Workout description"
+                placeholder="Workout description (optional)"
                 rows={3}
               />
+              <p className="text-xs text-muted-foreground mt-1">
+                Leave empty to use default description
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -454,7 +507,12 @@ export default function WorkoutDetails() {
                   min="0"
                   value={editFormData.duration}
                   onChange={(e) => setEditFormData({ ...editFormData, duration: parseInt(e.target.value) || 0 })}
+                  className="bg-muted"
+                  title="Automatically calculated from selected exercises"
                 />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Auto-calculated from exercises
+                </p>
               </div>
               <div>
                 <Label htmlFor="edit-calories">Calories Burned</Label>
@@ -464,11 +522,19 @@ export default function WorkoutDetails() {
                   min="0"
                   value={editFormData.caloriesBurned}
                   onChange={(e) => setEditFormData({ ...editFormData, caloriesBurned: parseInt(e.target.value) || 0 })}
+                  className="bg-muted"
+                  title="Automatically calculated from selected exercises"
                 />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Auto-calculated from exercises
+                </p>
               </div>
             </div>
             <div>
-              <Label>Exercises</Label>
+              <Label>Exercises ({editFormData.exercises.length} selected)</Label>
+              <p className="text-xs text-muted-foreground mb-2">
+                Select or deselect exercises. Duration and calories will update automatically.
+              </p>
               <div className="mt-2 space-y-2 max-h-[200px] overflow-y-auto border rounded-md p-4">
                 {availableExercises.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Loading exercises...</p>
@@ -477,28 +543,33 @@ export default function WorkoutDetails() {
                     const exerciseId = exercise._id || exercise.id;
                     const isSelected = editFormData.exercises.includes(exerciseId);
                     return (
-                      <div key={exerciseId} className="flex items-center space-x-2">
+                      <div key={exerciseId} className="flex items-center space-x-2 p-2 hover:bg-accent/50 rounded">
                         <input
                           type="checkbox"
                           id={`exercise-${exerciseId}`}
                           checked={isSelected}
                           onChange={(e) => {
                             if (e.target.checked) {
+                              // Adding exercise
                               setEditFormData({
                                 ...editFormData,
                                 exercises: [...editFormData.exercises, exerciseId],
                               });
                             } else {
+                              // Removing exercise
                               setEditFormData({
                                 ...editFormData,
                                 exercises: editFormData.exercises.filter((id) => id !== exerciseId),
                               });
                             }
                           }}
-                          className="rounded border-gray-300"
+                          className="rounded border-gray-300 cursor-pointer"
                         />
                         <label htmlFor={`exercise-${exerciseId}`} className="text-sm cursor-pointer flex-1">
-                          {exercise.name}
+                          <span className="font-medium">{exercise.name}</span>
+                          <span className="text-xs text-muted-foreground ml-2">
+                            ({exercise.duration || 10} min, {exercise.caloriesBurned || 50} cal)
+                          </span>
                         </label>
                       </div>
                     );
@@ -531,7 +602,12 @@ export default function WorkoutDetails() {
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={isSubmitting}>
+            <Button 
+              variant="outline" 
+              onClick={handleDelete} 
+              disabled={isSubmitting}
+              className="border-orange-500 text-orange-600 hover:bg-orange-50 hover:text-orange-700 dark:border-orange-400 dark:text-orange-400 dark:hover:bg-orange-950/30"
+            >
               {isSubmitting ? 'Deleting...' : 'Delete'}
             </Button>
           </DialogFooter>

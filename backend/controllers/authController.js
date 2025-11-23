@@ -154,9 +154,104 @@ const getMe = async (req, res) => {
   }
 };
 
+// @desc    Update user profile
+// @route   PUT /api/auth/profile
+// @access  Private (owner only - user can only update their own profile)
+const updateProfile = async (req, res) => {
+  try {
+    const { name, email, password, goals } = req.body;
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    // Update fields if provided
+    if (name !== undefined) {
+      if (!name.trim() || name.trim().length < 2) {
+        return res.status(400).json({
+          success: false,
+          message: 'Name must be at least 2 characters',
+        });
+      }
+      user.name = name.trim();
+    }
+
+    if (email !== undefined) {
+      const emailRegex = /^\S+@\S+\.\S+$/;
+      if (!emailRegex.test(email)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter a valid email address',
+        });
+      }
+
+      // Check if email is already taken by another user
+      const emailExists = await User.findOne({ 
+        email: email.toLowerCase(),
+        _id: { $ne: req.user.id }
+      });
+
+      if (emailExists) {
+        return res.status(400).json({
+          success: false,
+          message: 'Email is already in use',
+        });
+      }
+
+      user.email = email.toLowerCase().trim();
+    }
+
+    if (password !== undefined) {
+      if (password.length < 8) {
+        return res.status(400).json({
+          success: false,
+          message: 'Password must be at least 8 characters',
+        });
+      }
+      user.password = password; // Will be hashed by pre-save hook
+    }
+
+    if (goals !== undefined) {
+      if (goals.length > 500) {
+        return res.status(400).json({
+          success: false,
+          message: 'Goals must be less than 500 characters',
+        });
+      }
+      user.goals = goals;
+    }
+
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      data: {
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          goals: user.goals,
+          joinDate: user.joinDate,
+        },
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error updating profile',
+    });
+  }
+};
+
 module.exports = {
   register,
   login,
   getMe,
+  updateProfile,
 };
 

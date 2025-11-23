@@ -75,12 +75,20 @@ export const authAPI = {
   getMe: async () => {
     return apiRequest('/auth/me');
   },
+
+  updateProfile: async (profileData) => {
+    return apiRequest('/auth/profile', {
+      method: 'PUT',
+      body: JSON.stringify(profileData),
+    });
+  },
 };
 
 // Exercise API
 export const exerciseAPI = {
   getAll: async () => {
-    return apiRequest('/exercises', { requireAuth: false });
+    // Always try to send auth token if available (optional auth on backend)
+    return apiRequest('/exercises', { requireAuth: true });
   },
 
   getById: async (id) => {
@@ -111,7 +119,8 @@ export const exerciseAPI = {
 // Workout API
 export const workoutAPI = {
   getAll: async () => {
-    return apiRequest('/workouts', { requireAuth: false });
+    // Always try to send auth token if available (optional auth on backend)
+    return apiRequest('/workouts', { requireAuth: true });
   },
 
   getById: async (id) => {

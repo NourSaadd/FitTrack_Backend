@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter, Plus } from 'lucide-react';
+import { Search, Filter, Plus, LogIn } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Link } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { exerciseAPI } from '@/services/api';
 import { useToast } from '@/hooks/use-toast';
@@ -102,7 +103,7 @@ export default function ExerciseLibrary() {
     try {
       const exerciseData = {
         name: newExerciseName,
-        description: newExerciseDescription || 'Custom exercise',
+        description: newExerciseDescription.trim() || 'Custom exercise',
         category: newExerciseCategory,
         difficulty: newExerciseDifficulty,
         targetMuscles: newExerciseTargetMuscles
@@ -218,7 +219,23 @@ export default function ExerciseLibrary() {
         </div>
 
         {/* Exercise Grid (each card links to the full page) */}
-        {loading ? (
+        {!isAuthenticated ? (
+          <Card className="text-center py-12">
+            <CardContent className="pt-6">
+              <LogIn className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
+              <CardTitle className="text-2xl mb-2">Log in to see your exercises!</CardTitle>
+              <CardDescription className="mb-6">
+                Create and manage your custom exercises by logging in to your account.
+              </CardDescription>
+              <Link to="/login">
+                <Button size="lg">
+                  <LogIn className="mr-2 h-4 w-4" />
+                  Log In
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        ) : loading ? (
           <div className="text-center py-12">
             <p className="text-lg text-muted-foreground">Loading exercises...</p>
           </div>
@@ -235,11 +252,18 @@ export default function ExerciseLibrary() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-12">
-            <p className="text-lg text-muted-foreground">
-              No exercises found matching your criteria. Try adjusting your filters.
-            </p>
-          </div>
+          <Card className="text-center py-12">
+            <CardContent className="pt-6">
+              <CardTitle className="text-2xl mb-2">No exercises yet</CardTitle>
+              <CardDescription className="mb-6">
+                Start building your exercise library by creating custom exercises.
+              </CardDescription>
+              <Button onClick={() => setIsCreateDialogOpen(true)} size="lg">
+                <Plus className="mr-2 h-4 w-4" />
+                Create Your First Exercise
+              </Button>
+            </CardContent>
+          </Card>
         )}
       </div>
 
